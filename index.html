@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://uhmoljjjmbtdcdpklctx.supabase.co">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>KarfiAI | Your Thinking Partner /title>
+    <link rel="stylesheet" href="dist/output.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+    <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400;600;700&family=Plus+Jakarta+Sans:wght@300;400;600;700&display=swap" rel="stylesheet">
+    
+    <!-- KaTeX for math rendering -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+    <script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+    <script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+
+    <style>
+        .animated-gradient-name {
+            background: linear-gradient(90deg, #F59E0B 0%, #14B8A6 25%, #F59E0B 50%, #14B8A6 75%, #F59E0B 100%);
+            background-size: 300% auto;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: shimmer-name 4s linear infinite;
+        }
+        @keyframes shimmer-name {
+            0%   { background-position: 0% center; }
+            100% { background-position: 300% center; }
+        }
+
+        /* ── Sidebar – desktop & mobile ────────────────────────────── */
+        #sidebar {
+            width: 240px;
+            transition: width 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            flex-direction: column;
+            position: fixed;
+            top: 0; left: 0;
+            height: 100%;
+            background: white;
+            border-right: 1px solid rgba(0,0,0,0.07);
+            z-index: 30;
+            overflow: hidden;
+        }
+        #sidebar.collapsed { width: 52px; }
+        #page-layout {
+            transition: padding-left 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        #input-bar-wrapper {
+            transition: left 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        #sidebar-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.35);
+            z-index: 40;
+            transition: opacity 0.2s ease;
+        }
+        #sidebar-backdrop.active { display: block; }
+
+        /* ── Mobile overlay mode ────────────────────────────────────── */
+        @media (max-width: 768px) {
+            #sidebar {
+                position: fixed;
+                top: 0;
+                left: 0;
+                height: 100%;
+                z-index: 50;
+                box-shadow: 2px 0 16px rgba(0,0,0,0.15);
+                transform: translateX(0);
+                transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+                width: 240px;
+            }
+            #sidebar.collapsed {
+                width: 240px;
+                transform: translateX(-100%);
+            }
+            #page-layout {
+                padding-left: 0 !important;
+            }
+            #sidebar-backdrop.active {
+                display: block;
+            }
+
+            #mobile-toggle-btn:not(.hidden-force) {
+                display: flex;
+                position: fixed;
+                top: 14px;
+                left: 12px;
+                width: 34px; height: 34px;
+                align-items: center; justify-content: center;
+                border-radius: 8px; border: 1px solid rgba(0,0,0,0.08);
+                background: white;
+                color: #777770; cursor: pointer;
+                box-shadow: 0 1px 6px rgba(0,0,0,0.12);
+                z-index: 60;
+                transition: background 0.15s, color 0.15s, opacity 0.2s ease;
+            }
+            #mobile-toggle-btn:hover { background: rgba(12,143,143,0.08); color: #0C8F8F; }
+            #mobile-toggle-btn.toggle-fade-hidden {
+                opacity: 0;
+                pointer-events: none;
+            }
+        }
+
+        /* ── Desktop: inline toggle inside sidebar, right-aligned ──── */
+        #sidebar-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            height: 56px;
+            padding: 0 14px;
+            border-bottom: 1px solid rgba(0,0,0,0.06);
+            flex-shrink: 0;
+            gap: 10px;
+        }
+        #sidebar.collapsed #sidebar-top {
+            justify-content: center;
+            padding: 0;
+            gap: 0;
+        }
+
+        #sidebar-toggle {
+            width: 28px; height: 28px;
+            display: flex; align-items: center; justify-content: center;
+            border-radius: 7px; border: none; background: transparent;
+            color: #777770; cursor: pointer; flex-shrink: 0;
+            transition: background 0.15s, color 0.15s;
+        }
+        #sidebar-toggle:hover { background: rgba(12,143,143,0.08); color: #0C8F8F; }
+        @media (max-width: 768px) {
+            #sidebar-toggle { display: none; }
+        }
+
+        #mobile-toggle-btn {
+            display: none;
+        }
+        #mobile-toggle-btn.hidden-force { display: none !important; }
+        @media (max-width: 768px) {
+            #mobile-toggle-btn:not(.hidden-force) {
+                display: flex;
+                position: fixed;
+                top: 14px;
+                left: 12px;
+                width: 34px; height: 34px;
+                align-items: center; justify-content: center;
+                border-radius: 8px; border: 1px solid rgba(0,0,0,0.08);
+                background: white;
+                color: #777770; cursor: pointer;
+                box-shadow: 0 1px 6px rgba(0,0,0,0.12);
+                z-index: 60;
+                transition: background 0.15s, color 0.15s, opacity 0.2s ease;
+            }
+            #mobile-toggle-btn:hover { background: rgba(12,143,143,0.08); color: #0C8F8F; }
+            #mobile-toggle-btn.toggle-fade-hidden {
+                opacity: 0;
+                pointer-events: none;
+            }
+        }
+
+        #sidebar-wordmark {
+            font-family: 'EB Garamond', serif; font-weight: 700; font-size: 1.05rem;
+            color: #33332D; white-space: nowrap; overflow: hidden; opacity: 1; transition: opacity 0.15s;
+        }
+        #sidebar.collapsed #sidebar-wordmark { opacity: 0; width: 0; pointer-events: none; }
+        #sidebar-new-wrap { padding: 10px 10px 6px; flex-shrink: 0; }
+        #new-analysis-btn {
+            width: 100%; display: flex; align-items: center; gap: 9px;
+            padding: 8px 10px; border-radius: 9px;
+            border: 1px solid rgba(12,143,143,0.2); background: rgba(12,143,143,0.05);
+            color: #0C8F8F; font-size: 0.78rem; font-weight: 600;
+            cursor: pointer; transition: background 0.15s; white-space: nowrap; overflow: hidden;
+        }
+        #new-analysis-btn:hover { background: rgba(12,143,143,0.12); }
+        #new-analysis-btn svg { flex-shrink: 0; width: 15px; height: 15px; }
+        #new-analysis-label { overflow: hidden; transition: opacity 0.15s, width 0.25s; opacity: 1; }
+        #sidebar.collapsed #new-analysis-label { opacity: 0; width: 0; }
+        #sidebar.collapsed #new-analysis-btn { padding: 8px; justify-content: center; gap: 0; }
+        #sidebar-history-container {
+            flex: 1 1 0%; overflow-y: auto; overflow-x: hidden; padding: 6px 8px;
+        }
+        #sidebar-history-container::-webkit-scrollbar { width: 3px; }
+        #sidebar-history-container::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.1); border-radius: 99px; }
+        .sidebar-section-label {
+            font-size: 0.65rem; font-weight: 700; text-transform: uppercase;
+            letter-spacing: 0.09em; color: #b0afaa; padding: 8px 8px 4px;
+            white-space: nowrap; overflow: hidden; transition: opacity 0.15s;
+        }
+        #sidebar.collapsed .sidebar-section-label { opacity: 0; height: 0; padding: 0; }
+        .sidebar-history-item {
+            display: flex; align-items: center; gap: 9px; padding: 7px 8px;
+            border-radius: 8px; font-size: 0.78rem; color: #777770; cursor: pointer;
+            transition: background 0.12s, color 0.12s; white-space: nowrap; overflow: hidden;
+            line-height: 1.35; min-height: 34px;
+        }
+        .sidebar-history-item:hover { background: rgba(12,143,143,0.07); color: #0C8F8F; }
+        .sidebar-history-item.active { background: rgba(12,143,143,0.1); color: #0C8F8F; font-weight: 600; }
+        .sidebar-history-item svg { flex-shrink: 0; width: 14px; height: 14px; opacity: 0.5; }
+        .sidebar-history-item span { overflow: hidden; text-overflow: ellipsis; transition: opacity 0.15s; }
+        #sidebar.collapsed .sidebar-history-item span { opacity: 0; width: 0; }
+        #sidebar.collapsed .sidebar-history-item { justify-content: center; padding: 7px 0; }
+        .history-menu-btn {
+            opacity: 0; border: none; background: transparent; color: #777770;
+            cursor: pointer; padding: 2px 3px; border-radius: 5px;
+            display: flex; align-items: center;
+            transition: opacity 0.15s, background 0.12s, color 0.12s;
+        }
+        .sidebar-history-item:hover .history-menu-btn,
+        .sidebar-history-item.active .history-menu-btn { opacity: 1; }
+        .history-menu-btn:hover { background: rgba(12,143,143,0.12); color: #0C8F8F; }
+        .pin-icon { opacity: 0.5; }
+        #sidebar-bottom {
+            border-top: 1px solid rgba(0,0,0,0.06); padding: 10px;
+            flex-shrink: 0; display: flex; align-items: center;
+            gap: 9px; overflow: hidden; min-height: 56px;
+        }
+        #sidebar-avatar-wrap { flex-shrink: 0; }
+        #sidebar-user-info { flex: 1 1 0%; min-width: 0; overflow: hidden; transition: opacity 0.15s, width 0.25s; }
+        #sidebar.collapsed #sidebar-user-info { display: none; }
+        #sidebar-user-name  { font-size: 0.75rem; font-weight: 700; color: #33332D; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        #sidebar-user-email { font-size: 0.65rem; color: #999992; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        #sidebar-signout {
+            flex-shrink: 0; width: 26px; height: 26px;
+            display: flex; align-items: center; justify-content: center;
+            border-radius: 6px; border: none; background: transparent;
+            color: #b0afaa; cursor: pointer; transition: background 0.15s, color 0.15s, opacity 0.15s;
+        }
+        #sidebar-signout:hover { background: rgba(239,68,68,0.08); color: #ef4444; }
+        #sidebar.collapsed #sidebar-signout { display: none; }
+        #sidebar.collapsed #sidebar-bottom { justify-content: center; padding: 10px 0; gap: 0; margin-top: auto; }
+        #sidebar.collapsed #sidebar-avatar-wrap { margin: 0 auto; }
+
+        /* ---- collapsed-mode icons ---- */
+        #sidebar-collapsed-icons { display: none; }
+        #sidebar.collapsed #sidebar-collapsed-icons {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 0 8px;
+        }
+        .collapsed-icon-btn {
+            width: 32px; height: 32px; border-radius: 8px; border: none; background: transparent;
+            color: #777770; cursor: pointer; display: flex; align-items: center; justify-content: center;
+            transition: background 0.15s, color 0.15s;
+        }
+        .collapsed-icon-btn:hover { background: rgba(12,143,143,0.08); color: #0C8F8F; }
+        #sidebar.collapsed #sidebar-history-container { display: none; }
+
+        /* ── input glow and focus ring removed ────────────────────── */
+        .omnibar::placeholder { font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 300; }
+
+        .loading-wave { display: inline-flex; align-items: center; gap: 4px; }
+        .loading-wave span {
+            width: 5px; height: 5px; background-color: currentColor;
+            border-radius: 50%; animation: wave 1.2s ease-in-out infinite;
+        }
+        .loading-wave span:nth-child(1) { animation-delay: 0s; }
+        .loading-wave span:nth-child(2) { animation-delay: 0.2s; }
+        .loading-wave span:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes wave {
+            0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+            30% { transform: translateY(-4px); opacity: 1; }
+        }
+
+        .chip:active { transform: scale(0.97); }
+        #page-layout { transition: padding-left 0.25s ease; }
+
+        #engine-menu { animation: dropUp 0.15s ease; }
+        @keyframes dropUp {
+            from { opacity: 0; transform: translateY(6px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+        .engine-option.active { color: #0C8F8F; background: rgba(12,143,143,0.06); font-weight: 700; }
+
+        #send-btn.compact-mode { padding: 9px 11px; border-radius: 10px; gap: 0; }
+        #send-btn.compact-mode #btn-text { display: none; }
+        #send-btn.compact-mode svg { stroke: white; }
+
+        #attachment-previews { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 4px 4px; }
+        #attachment-previews:empty { display: none; }
+        .attachment-chip {
+            display: flex; align-items: center; gap: 6px;
+            padding: 5px 8px 5px 6px; background: rgba(20,184,166,0.07);
+            border: 1px solid rgba(20,184,166,0.2); border-radius: 8px;
+            font-size: 0.72rem; font-weight: 600; color: #0C8F8F; max-width: 180px;
+        }
+        .attachment-chip img { width: 28px; height: 28px; object-fit: cover; border-radius: 4px; flex-shrink: 0; }
+        .attachment-chip .chip-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100px; }
+        .attachment-chip .chip-remove {
+            width: 14px; height: 14px; border-radius: 50%;
+            background: rgba(12,143,143,0.15); border: none; cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            color: #0C8F8F; flex-shrink: 0; font-size: 10px; transition: background 0.12s;
+        }
+        .attachment-chip .chip-remove:hover { background: rgba(239,68,68,0.15); color: #ef4444; }
+
+        #input-toolbar { display: flex; align-items: center; gap: 1px; }
+
+        /* ── New attach button styles ──────────────────────────────── */
+        .toolbar-plus-btn {
+            width: 34px; height: 34px; border-radius: 50%;
+            border: 1px solid rgba(0,0,0,0.08); background: white; color: #777770; cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            transition: all 0.18s cubic-bezier(0.4,0,0.2,1); flex-shrink: 0; position: relative;
+        }
+        .toolbar-plus-btn:hover { background: rgba(12,143,143,0.08); color: #0C8F8F; border-color: rgba(12,143,143,0.25); }
+        .toolbar-plus-btn.menu-open { background: rgba(12,143,143,0.1); color: #0C8F8F; transform: rotate(45deg); border-color: rgba(12,143,143,0.3); }
+        .toolbar-plus-btn svg { width: 16px; height: 16px; stroke-width: 2; }
+        .toolbar-plus-btn::after {
+            content: attr(data-tip); position: absolute; bottom: calc(100% + 5px);
+            left: 50%; transform: translateX(-50%); background: #33332D; color: #fff;
+            font-size: 10px; white-space: nowrap; padding: 3px 7px; border-radius: 5px;
+            opacity: 0; pointer-events: none; transition: opacity 0.12s;
+        }
+        .toolbar-plus-btn:hover::after { opacity: 1; }
+        .toolbar-plus-btn.menu-open::after { opacity: 0; }
+
+        .attach-menu {
+            position: absolute; bottom: calc(100% + 10px); left: 0;
+            min-width: 176px; background: rgba(255,255,255,0.75);
+            backdrop-filter: blur(18px) saturate(180%); -webkit-backdrop-filter: blur(18px) saturate(180%);
+            border: 1px solid rgba(255,255,255,0.6); border-radius: 16px;
+            box-shadow: 0 10px 32px rgba(0,0,0,0.12), 0 2px 8px rgba(0,0,0,0.05);
+            padding: 6px; z-index: 50;
+            animation: attachMenuPop 0.16s cubic-bezier(0.16,1,0.3,1);
+        }
+        .attach-menu.hidden { display: none; }
+        @keyframes attachMenuPop {
+            from { opacity: 0; transform: translateY(6px) scale(0.96); }
+            to   { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .attach-menu-item {
+            display: flex; align-items: center; gap: 10px; width: 100%;
+            padding: 8px 9px; border-radius: 11px; border: none; background: transparent;
+            color: #4a4a45; font-size: 0.8rem; font-weight: 600; cursor: pointer; text-align: left;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            transition: background 0.12s ease, color 0.12s ease;
+        }
+        .attach-menu-item:hover { background: rgba(12,143,143,0.1); color: #0C8F8F; }
+        .attach-menu-icon {
+            width: 30px; height: 30px; border-radius: 9px; flex-shrink: 0;
+            display: flex; align-items: center; justify-content: center;
+            background: rgba(12,143,143,0.08); color: #0C8F8F;
+        }
+        .attach-menu-icon svg { width: 15px; height: 15px; stroke-width: 2; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
+        .attach-menu-item.recording-active { background: rgba(239,68,68,0.08); color: #ef4444; }
+        .attach-menu-item.recording-active .attach-menu-icon { background: rgba(239,68,68,0.12); color: #ef4444; }
+
+        #voice-indicator { cursor: pointer; }
+
+        /* ── Legacy toolbar buttons (now inside menu) ──────────────── */
+        .toolbar-btn {
+            width: 30px; height: 30px; border-radius: 8px; border: none;
+            background: transparent; color: #999992; cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            transition: background 0.12s, color 0.12s; flex-shrink: 0; position: relative;
+        }
+        .toolbar-btn:hover { background: rgba(12,143,143,0.08); color: #0C8F8F; }
+        .toolbar-btn.recording { color: #ef4444; background: rgba(239,68,68,0.08); animation: pulseRec 1.2s ease infinite; }
+        .toolbar-btn svg { width: 15px; height: 15px; stroke-width: 1.8; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
+        .toolbar-btn::after {
+            content: attr(data-tip); position: absolute; bottom: calc(100% + 5px);
+            left: 50%; transform: translateX(-50%); background: #33332D; color: #fff;
+            font-size: 10px; white-space: nowrap; padding: 3px 7px; border-radius: 5px;
+            opacity: 0; pointer-events: none; transition: opacity 0.12s;
+        }
+        .toolbar-btn:hover::after { opacity: 1; }
+        @keyframes pulseRec { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+
+        #voice-indicator {
+            display: none; align-items: center; gap: 8px; padding: 8px 12px;
+            background: rgba(239,68,68,0.06); border: 1px solid rgba(239,68,68,0.15);
+            border-radius: 10px; font-size: 0.75rem; color: #ef4444; font-weight: 600;
+        }
+        #voice-indicator.active { display: flex; }
+        .voice-bars { display: flex; align-items: center; gap: 2px; height: 16px; }
+        .voice-bars span { width: 3px; background: #ef4444; border-radius: 2px; animation: voiceBar 0.8s ease infinite; }
+        .voice-bars span:nth-child(1) { height: 4px;  animation-delay: 0s; }
+        .voice-bars span:nth-child(2) { height: 10px; animation-delay: 0.1s; }
+        .voice-bars span:nth-child(3) { height: 16px; animation-delay: 0.2s; }
+        .voice-bars span:nth-child(4) { height: 10px; animation-delay: 0.3s; }
+        .voice-bars span:nth-child(5) { height: 4px;  animation-delay: 0.4s; }
+        @keyframes voiceBar {
+            0%, 100% { transform: scaleY(0.4); opacity: 0.5; }
+            50% { transform: scaleY(1); opacity: 1; }
+        }
+
+        .user-attachment-img { max-width: 220px; max-height: 160px; border-radius: 10px; object-fit: cover; margin-bottom: 6px; display: block; }
+        .user-attachment-file {
+            display: flex; align-items: center; gap: 6px; padding: 5px 8px;
+            background: rgba(20,184,166,0.08); border-radius: 6px;
+            font-size: 0.72rem; color: #0C8F8F; font-weight: 600; margin-bottom: 6px;
+        }
+
+        /* AI content styles */
+        .ai-content { font-size: 0.96rem; color: #33332D; font-weight: 400; line-height: 1.8; font-family: 'Plus Jakarta Sans', sans-serif; }
+        .ai-content p { margin: 0 0 1rem; line-height: 1.8; color: #3a3a33; }
+        .ai-content h1 { font-size: 1.45rem; font-weight: 700; margin: 2rem 0 0.6rem; font-family: 'EB Garamond', serif; color: #1a1a16; letter-spacing: -0.01em; line-height: 1.25; padding-bottom: 0.4rem; border-bottom: 2px solid rgba(20,184,166,0.2); }
+        .ai-content h2 { font-size: 1.2rem; font-weight: 700; margin: 1.75rem 0 0.5rem; font-family: 'EB Garamond', serif; color: #1a1a16; letter-spacing: -0.01em; line-height: 1.3; }
+        .ai-content h3 { font-size: 1rem; font-weight: 700; margin: 1.4rem 0 0.4rem; color: #0C8F8F; letter-spacing: 0.01em; }
+        .ai-content h4 { font-size: 0.78rem; font-weight: 700; margin: 1.1rem 0 0.35rem; color: #0C8F8F; text-transform: uppercase; letter-spacing: 0.08em; }
+        .ai-content hr { border: none; border-top: 1px solid rgba(0,0,0,0.08); margin: 1.75rem 0; }
+        .ai-content ul, .ai-content ol { padding-left: 1.4rem; margin: 0 0 1rem; }
+        .ai-content ul { list-style: none; }
+        .ai-content ul li { position: relative; padding-left: 0.1rem; margin-bottom: 0.45rem; }
+        .ai-content ul li::before { content: ''; position: absolute; left: -1.15rem; top: 0.65em; width: 5px; height: 5px; border-radius: 50%; background: #14B8A6; }
+        .ai-content ol { list-style: decimal; }
+        .ai-content ol li { margin-bottom: 0.45rem; padding-left: 0.2rem; }
+        .ai-content li { line-height: 1.7; color: #3a3a33; }
+        .ai-content strong { font-weight: 700; color: #1a1a16; }
+        .ai-content em { font-style: italic; color: #555550; }
+        .ai-content code { background: #f0ede6; border-radius: 5px; padding: 2px 6px; font-size: 0.82em; font-family: 'JetBrains Mono', 'Fira Code', monospace; color: #0C8F8F; border: 1px solid rgba(0,0,0,0.07); }
+        .ai-content blockquote { border-left: 3px solid #14B8A6; padding: 0.6rem 1rem; margin: 1rem 0; background: rgba(20,184,166,0.04); border-radius: 0 8px 8px 0; color: #555550; font-style: italic; }
+        .ai-content blockquote p { margin: 0; }
+
+        .karfi-table-wrap { overflow-x: auto; margin: 1.25rem 0; border-radius: 12px; border: 1px solid rgba(20,184,166,0.18); box-shadow: 0 1px 4px rgba(0,0,0,0.04); -webkit-overflow-scrolling: touch; }
+        .karfi-table { width: 100%; border-collapse: collapse; font-size: 0.84rem; font-family: 'Plus Jakarta Sans', sans-serif; min-width: 480px; }
+        .karfi-table thead tr { background: rgba(20,184,166,0.07); border-bottom: 2px solid rgba(20,184,166,0.2); }
+        .karfi-table th { padding: 11px 16px; text-align: left; font-weight: 700; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.07em; color: #0C8F8F; white-space: nowrap; }
+        .karfi-table td { padding: 10px 16px; border-bottom: 1px solid rgba(0,0,0,0.05); color: #3a3a33; line-height: 1.55; vertical-align: top; }
+        .karfi-table tbody tr:last-child td { border-bottom: none; }
+        .karfi-table tbody tr:nth-child(even) { background: rgba(249,247,242,0.7); }
+        .karfi-table tbody tr:hover { background: rgba(20,184,166,0.04); transition: background 0.12s; }
+
+        /* Code blocks */
+        .code-block-wrap { position: relative; margin: 1.25rem 0; border-radius: 12px; overflow: hidden; background: #1a1a16; border: 1px solid rgba(255,255,255,0.08); }
+        .code-block-header { display: flex; align-items: center; justify-content: space-between; padding: 8px 14px; background: rgba(255,255,255,0.05); border-bottom: 1px solid rgba(255,255,255,0.07); }
+        .code-block-lang { font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: #14B8A6; font-family: 'Plus Jakarta Sans', sans-serif; }
+        .code-block-copy { display: flex; align-items: center; gap: 5px; padding: 4px 10px; background: rgba(20,184,166,0.12); border: 1px solid rgba(20,184,166,0.25); border-radius: 6px; color: #14B8A6; font-size: 0.68rem; font-weight: 600; cursor: pointer; font-family: 'Plus Jakarta Sans', sans-serif; transition: background 0.15s, color 0.15s; }
+        .code-block-copy:hover { background: rgba(20,184,166,0.22); }
+        .code-block-copy.copied { color: #34d399; border-color: rgba(52,211,153,0.3); background: rgba(52,211,153,0.1); }
+        .code-block-copy svg { width: 11px; height: 11px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+        .code-block-body { overflow-x: auto; padding: 16px 18px; -webkit-overflow-scrolling: touch; }
+        .code-block-body::-webkit-scrollbar { height: 4px; }
+        .code-block-body::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.12); border-radius: 99px; }
+        .code-block-body pre { margin: 0; font-family: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace; font-size: 0.82rem; line-height: 1.7; color: #e2e0d8; white-space: pre; tab-size: 2; }
+        .code-block-body .tok-kw   { color: #c084fc; }
+        .code-block-body .tok-str  { color: #86efac; }
+        .code-block-body .tok-cmt  { color: #6b7280; font-style: italic; }
+        .code-block-body .tok-num  { color: #fb923c; }
+        .code-block-body .tok-fn   { color: #67e8f9; }
+        .code-block-body .tok-tag  { color: #f87171; }
+        .code-block-body .tok-attr { color: #fbbf24; }
+        .code-block-body .tok-val  { color: #86efac; }
+
+        .three-dot-loader { display: flex; align-items: center; gap: 6px; padding: 8px 0; }
+        .three-dot-loader span { width: 8px; height: 8px; border-radius: 50%; background: #14B8A6; animation: dotBounce 1.4s ease-in-out infinite; opacity: 0.3; }
+        .three-dot-loader span:nth-child(1) { animation-delay: 0s; }
+        .three-dot-loader span:nth-child(2) { animation-delay: 0.2s; }
+        .three-dot-loader span:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes dotBounce { 0%, 80%, 100% { transform: scale(0.7); opacity: 0.3; } 40% { transform: scale(1.2); opacity: 1; } }
+
+        .response-actions { display: flex; align-items: center; gap: 4px; margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(0,0,0,0.06); opacity: 0; animation: fadeInActions 0.4s ease 0.3s forwards; }
+        @keyframes fadeInActions { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+        .action-btn { display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 8px; border: none; background: transparent; color: #b0afa8; cursor: pointer; transition: background 0.15s, color 0.15s, transform 0.1s; position: relative; }
+        .action-btn:hover { background: rgba(12,143,143,0.08); color: #0C8F8F; }
+        .action-btn:active { transform: scale(0.92); }
+        .action-btn.liked { color: #0C8F8F; background: rgba(12,143,143,0.1); }
+        .action-btn.disliked { color: #ef4444; background: rgba(239,68,68,0.08); }
+        .action-btn svg { width: 16px; height: 16px; stroke-width: 1.8; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
+        .action-btn::after { content: attr(data-tip); position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); background: #33332D; color: #fff; font-size: 10px; font-weight: 500; white-space: nowrap; padding: 3px 8px; border-radius: 5px; opacity: 0; pointer-events: none; transition: opacity 0.15s; }
+        .action-btn:hover::after { opacity: 1; }
+
+        /* Chat layout */
+        #hero-section { transition: opacity 0.45s ease, transform 0.45s ease, max-height 0.55s ease, margin 0.55s ease; max-height: 500px; overflow: hidden; }
+        #hero-section.hidden-hero { opacity: 0; transform: translateY(-12px); max-height: 0; margin: 0 !important; pointer-events: none; }
+        #chips-area { transition: opacity 0.35s ease, max-height 0.45s ease, margin 0.45s ease; max-height: 250px; overflow: hidden; }
+        #chips-area.hidden-chips { opacity: 0; max-height: 0; margin: 0 !important; pointer-events: none; }
+        #chat-thread-area { display: none; overflow-y: auto; flex: 1 1 0%; padding: 28px 24px 0; scroll-behavior: smooth; }
+        #chat-thread-area.active { display: block; }
+        #input-bar-wrapper { transition: left 0.25s ease; }
+        #input-bar-wrapper.chat-mode { position: fixed; bottom: 0; right: 0; z-index: 25; padding: 12px 24px 20px; background: linear-gradient(to top, #F9F7F2 75%, rgba(249,247,242,0)); display: flex; justify-content: center; }
+        #page-layout.chat-active { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+        #page-layout.chat-active main { flex: 1 1 0%; overflow: hidden; display: flex; flex-direction: column; padding-top: 0; padding-bottom: 0; align-items: stretch; }
+        #page-layout.chat-active #site-footer { display: none; }
+        #karfi-thread { max-width: 52rem; margin: 0 auto; padding-bottom: 200px; width: 100%; }
+        .input-bar-inner { max-width: 52rem; margin: 0 auto; width: 100%; }
+        .bubble-enter { animation: bubbleFadeUp 0.35s ease forwards; }
+        @keyframes bubbleFadeUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* ── Streaming cursor ─────────────────────────────────────── */
+        .streaming-cursor {
+            display: inline-block;
+            width: 2px;
+            height: 1.1em;
+            background: #0C8F8F;
+            border-radius: 1px;
+            margin-left: 1px;
+            vertical-align: text-bottom;
+            animation: cursorBlink 0.55s ease-in-out infinite;
+        }
+        @keyframes cursorBlink {
+            0%, 49% { opacity: 1; }
+            50%, 100% { opacity: 0; }
+        }
+
+        /* ── KaTeX theme tweaks ────────────────────────────────────── */
+        .katex { font-size: 1.05em; }
+        .katex-display { margin: 1rem 0; overflow-x: auto; overflow-y: hidden; }
+
+        /* ── Frosted glass chips panel ────────────────────────────── */
+        .chips-glass-panel {
+            background: rgba(255,255,255,0.55);
+            backdrop-filter: blur(20px) saturate(180%);
+            -webkit-backdrop-filter: blur(20px) saturate(180%);
+            border: 1px solid rgba(255,255,255,0.6);
+            border-radius: 24px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.03);
+            padding: 20px 24px;
+        }
+    </style>
+</head>
+<body class="bg-karfi-bg-light text-karfi-text-dark font-karfi-sans selection:bg-karfi-accent-orange/20 antialiased">
+
+<!-- SIDEBAR -->
+<aside id="sidebar" class="hidden">
+    <div id="sidebar-top">
+        <span id="sidebar-wordmark" class="flex items-center gap-2">
+           <img src="KarfiAI-logo 2.png" alt="" class="h-11 w-11 object-contain flex-shrink-0 mt-1.5"
+     onerror="this.onerror=null; this.style.display='none';">
+            KarfiAI
+        </span>
+        <button id="sidebar-toggle" title="Toggle sidebar">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="1.5" y="1.5" width="13" height="13" rx="2.5"/>
+                <line x1="5.5" y1="1.5" x2="5.5" y2="14.5"/>
+            </svg>
+        </button>
+    </div>
+
+    <div id="sidebar-new-wrap">
+        <button id="new-analysis-btn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+            <span id="new-analysis-label">New Chat</span>
+        </button>
+    </div>
+
+    <div id="sidebar-collapsed-icons">
+        <button class="collapsed-icon-btn" id="collapsed-pinned-btn" title="Pinned chats">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 2l2.4 6.4L21 9.3l-5 4.9 1.2 6.8L12 18l-5.2 3 1.2-6.8-5-4.9 6.6-.9z"/>
+            </svg>
+        </button>
+        <button class="collapsed-icon-btn" id="collapsed-history-btn" title="Chat history">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/>
+            </svg>
+        </button>
+    </div>
+
+    <div id="sidebar-history-container">
+        <div class="sidebar-section-label">Recent</div>
+    </div>
+
+    <div id="sidebar-bottom">
+        <div id="sidebar-avatar-wrap"></div>
+        <div id="sidebar-user-info">
+            <p id="sidebar-user-name"></p>
+            <p id="sidebar-user-email"></p>
+        </div>
+        <button id="sidebar-signout" onclick="handleSignOut()" title="Sign out">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
+            </svg>
+        </button>
+    </div>
+</aside>
+
+<!-- BACKDROP (mobile overlay) -->
+<div id="sidebar-backdrop"></div>
+
+<!-- MOBILE-ONLY FLOATING TOGGLE — lives outside <aside>, immune to sidebar transforms -->
+<button id="mobile-toggle-btn" class="hidden-force" title="Toggle sidebar">
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="1.5" y="1.5" width="13" height="13" rx="2.5"/>
+        <line x1="5.5" y1="1.5" x2="5.5" y2="14.5"/>
+    </svg>
+</button>
+
+<!-- MAIN -->
+<div id="page-layout">
+    <header class="border-b border-karfi-text-muted/10 sticky top-0 bg-karfi-bg-light/90 backdrop-blur-sm z-20 flex-shrink-0">
+        <div class="max-w-screen-2xl mx-auto px-6 h-16 grid grid-cols-3 items-center">
+            <div></div>
+            <nav class="hidden md:flex items-center justify-center space-x-8 text-sm font-medium text-karfi-text-muted">
+                <a href="#" class="hover:text-karfi-text-teal transition">Intelligence</a>
+                <a href="#" class="hover:text-karfi-text-teal transition">Infrastructure</a>
+                <a href="#" class="hover:text-karfi-text-teal transition">Engine</a>
+                <a href="#" class="hover:text-karfi-text-teal transition">Pricing</a>
+            </nav>
+            <div id="auth-area" class="flex items-center justify-end space-x-3">
+                <a href="#" class="hidden sm:inline-block text-xs font-semibold text-karfi-text-teal px-4 py-2 rounded-lg border border-karfi-text-teal hover:bg-karfi-text-teal/5 transition">Contact Sales</a>
+                <a href="login.html" class="bg-karfi-text-teal text-white font-semibold text-xs px-4 py-2 rounded-lg hover:opacity-90 shadow-sm transition">Get Started</a>
+            </div>
+        </div>
+    </header>
+
+    <main class="py-12 md:py-16 px-6 max-w-screen-2xl mx-auto flex flex-col items-center w-full">
+        <section id="hero-section" class="w-full flex flex-col items-center mb-10">
+            <h2 id="hero-title" class="text-4xl md:text-5xl font-bold font-karfi-serif text-center max-w-3xl leading-[1.15] mb-4">
+                Meet Your <span class="text-transparent bg-clip-text bg-gradient-to-r from-karfi-accent-orange to-karfi-accent-teal">Thinking Partner</span>
+            </h2>
+        </section>
+
+        <div id="chat-thread-area" class="w-full">
+            <div id="karfi-thread" class="space-y-6 text-left"></div>
+        </div>
+
+        <div id="input-bar-wrapper" class="w-full relative">
+            <div class="input-bar-inner relative bg-white border border-karfi-text-muted/15 rounded-2xl p-5 shadow-lg space-y-3">
+                <div id="attachment-previews"></div>
+                <div id="voice-indicator">
+                    <div class="voice-bars"><span></span><span></span><span></span><span></span><span></span></div>
+                    Recording… tap mic to stop
+                </div>
+
+                <!-- Textarea without button inside -->
+                <div class="relative flex items-start border border-karfi-text-muted/20 rounded-xl bg-white focus-within:border-karfi-text-muted/40 transition-all">
+                    <textarea id="omnibar" rows="3" class="omnibar flex-grow bg-transparent p-4 text-base leading-relaxed focus:outline-none min-h-16 max-h-48 resize-none w-full"></textarea>
+                </div>
+
+                <!-- Bottom row: toolbar (left) and model selector + send button (right) -->
+                <div class="flex items-center justify-between pt-2">
+                    <div id="input-toolbar" class="flex items-center gap-1">
+                        <!-- Attach (+) button with popup menu -->
+                        <div class="relative" id="attach-menu-wrap">
+                            <button id="attach-plus-btn" class="toolbar-plus-btn" data-tip="Add">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+                                </svg>
+                            </button>
+                            <div id="attach-menu" class="attach-menu hidden">
+                                <button class="attach-menu-item" id="attach-image-btn">
+                                    <span class="attach-menu-icon">
+                                        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                                    </span>
+                                    Image
+                                </button>
+                                <button class="attach-menu-item" id="attach-file-btn">
+                                    <span class="attach-menu-icon">
+                                        <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                                    </span>
+                                    File
+                                </button>
+                                <button class="attach-menu-item" id="voice-btn">
+                                    <span class="attach-menu-icon">
+                                        <svg viewBox="0 0 24 24"><path d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/><path d="M19 10v2a7 7 0 01-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+                                    </span>
+                                    Voice
+                                </button>
+                            </div>
+                        </div>
+                        <!-- Hidden file inputs (required for attach) -->
+                        <input type="file" id="image-input" accept="image/*" multiple hidden>
+                        <input type="file" id="file-input" accept=".pdf,.txt,.md,.csv,.json" multiple hidden>
+                    </div>
+
+                    <div class="flex items-center gap-2">
+                        <!-- Model selector – pill style -->
+                        <div class="relative" id="engine-dropdown-wrap">
+                            <button id="engine-dropdown-btn" class="flex items-center gap-1.5 px-3.5 py-2.5 rounded-full border border-karfi-text-muted/20 bg-white text-karfi-text-muted hover:border-karfi-text-teal/40 hover:text-karfi-text-teal transition-all text-[12px] font-semibold">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/>
+                                    <line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/>
+                                    <line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/>
+                                    <line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/>
+                                </svg>
+                                <span id="engine-label">Models</span>
+                                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                            </button>
+                            <div id="engine-menu" class="absolute bottom-full right-0 mb-2 w-44 bg-white border border-karfi-text-muted/15 rounded-xl shadow-xl overflow-hidden z-50 hidden">
+                                <div class="px-3 py-2 border-b border-karfi-text-muted/10">
+                                    <span class="text-[9px] font-bold uppercase tracking-widest text-karfi-text-muted/50">Select Engine</span>
+                                </div>
+                                <div class="py-1">
+                                    <button data-model="claude" class="engine-option w-full flex items-center gap-3 px-3 py-2.5 text-left text-[12px] font-medium text-karfi-text-muted hover:text-karfi-text-teal transition-all">
+                                        <span class="w-5 h-5 rounded-full bg-orange-100 text-orange-500 flex items-center justify-center text-[9px] font-bold flex-shrink-0">C</span>Claude Sonnet
+                                    </button>
+                                    <button data-model="gemini" class="engine-option w-full flex items-center gap-3 px-3 py-2.5 text-left text-[12px] font-medium text-karfi-text-muted hover:text-karfi-text-teal transition-all">
+                                        <span class="w-5 h-5 rounded-full bg-blue-100 text-blue-500 flex items-center justify-center text-[9px] font-bold flex-shrink-0">G</span>Gemini Flash
+                                    </button>
+                                    <button data-model="deepseek" class="engine-option active w-full flex items-center gap-3 px-3 py-2.5 text-left text-[12px] font-medium text-karfi-text-muted hover:text-karfi-text-teal transition-all">
+                                        <span class="w-5 h-5 rounded-full bg-teal-100 text-teal-600 flex items-center justify-center text-[9px] font-bold flex-shrink-0">D</span>DeepSeek Chat
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button id="send-btn" class="bg-karfi-text-teal text-white p-3 rounded-full shadow-sm flex items-center justify-center gap-2 hover:opacity-90 transition-all active:scale-[0.97] disabled:opacity-50 disabled:cursor-not-allowed">
+                            <span id="btn-text" class="text-xs font-semibold hidden md:inline-block">Generate</span>
+                            <svg id="send-icon" class="h-4 w-4 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <line x1="22" y1="2" x2="11" y2="13"></line>
+                                <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="chips-area" class="w-full flex justify-center mt-8 px-4">
+            <div class="chips-glass-panel flex flex-wrap justify-center gap-2.5 max-w-4xl">
+                <span class="text-[11px] font-semibold text-karfi-text-muted uppercase tracking-wider mb-1 w-full text-center">Localized Query Starters</span>
+                <button data-prompt="Optimize trade routes under AfCFTA for West African agricultural exports, highlighting port efficiency and intra-continental tariffs." class="chip px-4 py-2 bg-karfi-text-teal/5 text-karfi-text-teal border border-karfi-text-teal/20 rounded-full text-xs font-medium hover:bg-karfi-text-teal hover:text-white transition-all"> Optimize AfCFTA Trade Corridors</button>
+                <button data-prompt="Analyze regional market volatility across the EAC: forex exposure, commodity price shifts, and hedging strategies for local SMEs." class="chip px-4 py-2 bg-karfi-text-teal/5 text-karfi-text-teal border border-karfi-text-teal/20 rounded-full text-xs font-medium hover:bg-karfi-text-teal hover:text-white transition-all"> Analyze Regional Market Volatility</button>
+                <button data-prompt="Provide a Swahili & English context check for 'Ujamaa' cooperative principles in modern African fintech, including sociolinguistic nuance and trust models." class="chip px-4 py-2 bg-karfi-text-teal/5 text-karfi-text-teal border border-karfi-text-teal/20 rounded-full text-xs font-medium hover:bg-karfi-text-teal hover:text-white transition-all"> Local Dialect Context Check (e.g., Swahili)</button>
+                <button data-prompt="Feasibility analysis for a renewable energy startup targeting off-grid communities in Northern Nigeria, including infrastructure gaps, microfinancing, and regional policy." class="chip px-4 py-2 bg-karfi-text-teal/5 text-karfi-text-teal border border-karfi-text-teal/20 rounded-full text-xs font-medium hover:bg-karfi-text-teal hover:text-white transition-all"> Local Startup Feasibility Study</button>
+            </div>
+        </div>
+    </main>
+
+    <footer id="site-footer" class="mt-16 border-t border-karfi-text-muted/10 py-8 px-6">
+        <div class="max-w-screen-2xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-karfi-text-muted">
+            <div class="flex flex-wrap items-center gap-6 justify-center">
+                <p>&copy; 2026 KarfiAI Corp. | Sovereign Cognitive Infrastructure</p>
+                <div class="flex items-center space-x-4">
+                    <a href="#" class="hover:text-karfi-text-teal transition">Terms of Service</a>
+                    <a href="#" class="hover:text-karfi-text-teal transition">Privacy Policy</a>
+                    <a href="#" class="hover:text-karfi-text-teal transition">API Docs</a>
+                </div>
+            </div>
+            <p>Built with love &amp; understanding in Africa.</p>
+        </div>
+    </footer>
+</div>
+
+<!-- Login reminder toast -->
+<div id="login-reminder" class="fixed bottom-6 right-6 left-6 md:left-auto md:w-96 bg-white border border-karfi-text-muted/15 rounded-xl p-4 shadow-2xl z-50 transform translate-y-40 opacity-0 transition-all duration-500 ease-out pointer-events-none">
+    <div class="flex items-start gap-3">
+        <div class="p-2 bg-karfi-text-teal/10 text-karfi-text-teal rounded-lg mt-0.5 flex-shrink-0">
+            <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/>
+            </svg>
+        </div>
+        <div class="flex-grow space-y-1">
+            <h4 class="text-[11px] font-bold uppercase tracking-wider text-karfi-text-muted">Sovereign Workspace</h4>
+            <p class="text-sm font-light text-karfi-text-dark leading-snug">Sign in to unlock persistent analytical history, custom enterprise contexts, and direct pipeline execution.</p>
+            <div class="flex items-center gap-3 pt-2">
+                <a href="login.html" class="bg-karfi-text-teal text-white font-semibold text-xs px-3 py-1.5 rounded-lg hover:opacity-90 transition-all shadow-sm">Log In</a>
+                <a href="signup.html" class="text-karfi-text-teal hover:underline text-xs font-semibold">Create Account</a>
+                <button id="dismiss-reminder-btn" class="ml-auto text-xs font-medium text-karfi-text-muted/70 hover:text-karfi-text-dark transition-all">Dismiss</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="app.js" defer></script>
+</body>
+</html>
